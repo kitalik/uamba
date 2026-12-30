@@ -31,6 +31,12 @@ Closed the window too soon? Open UAmba from Applications again. The switch is in
 
 If you use another layout switcher, quit it first. Two of them would keep fixing each other's words.
 
+## Updating
+
+UAmba doesn't go online, so it can't update itself. Click EN, UA or RU in the menu bar and choose **Check for updates…**: it opens the download page in your browser and shows which version you have.
+
+To update, quit UAmba, drag the new one onto Applications and open it. You don't need to give access again.
+
 ## Privacy
 
 To fix words, UAmba has to see the keys you press. That's why macOS asks for Accessibility access.

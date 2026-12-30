@@ -200,12 +200,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let i = NSMenuItem(title: title, action: #selector(setLanguage), keyEquivalent: ""); i.target = self; i.representedObject = code; i.state = code == chosen ? .on : .off; sub.addItem(i)
         }
         pick.submenu = sub; m.addItem(pick)
+        add(t.updates.with(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"), #selector(openUpdates))
         add(t.thanks, #selector(openSite))
         add(t.quit, #selector(quit))
     }
     @objc private func setLanguage(_ i: NSMenuItem) { store.set(i.representedObject as? String, forKey: "menuLanguage"); draw() }
     /// Сама программа в сеть не выходит: страницу открывает браузер, и только по этому нажатию.
     @objc private func openSite() { NSWorkspace.shared.open(URL(string: ["en": site + "#say-thanks", "uk": site + "/blob/main/README.uk.md#подякувати", "ru": site + "/blob/main/README.ru.md#сказать-спасибо"][ui.rawValue]!.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed.union(["#"]))!)!) }
+    @objc private func openUpdates() { NSWorkspace.shared.open(URL(string: site + "/releases/latest")!) }
     @objc private func openAccess() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!) }
     @objc private func quitRival() { rival?.terminate() }
     @objc private func toggleAuto() { store.set(!store.bool(forKey: "autoFix"), forKey: "autoFix"); applySettings() }
