@@ -1,0 +1,15 @@
+ru:скинь ru:мне en:link ru:на en:google en:drive
+ru:залей ru:это ru:в en:figma ru:и ru:напиши ru:клиенту
+uk:постав uk:це uk:в en:capcut uk:і uk:експортуй
+ru:открой en:chrome ru:и ru:проверь en:facebook en:ads
+uk:запусти en:campaign uk:в en:meta uk:сьогодні
+ru:он ru:сказал uk:дякую ru:и ru:ушёл
+en:the en:client en:said ru:спасибо en:and en:left
+ru:сделай en:render ru:в en:remotion ru:без ru:звука
+uk:привіт uk:друже ru:как ru:твои ru:дела
+ru:напиши ru:ему ru:в en:telegram ru:что ru:всё ru:ок
+ru:у ru:нас en:deadline ru:в ru:пятницу
+uk:онови en:readme uk:і uk:зроби en:commit
+ru:поставь en:fps ru:на ru:минимум ru:и ru:сделай en:export
+uk:відкрий en:figma.com uk:і uk:глянь uk:макет
+ru:какой en:prompt ru:ты ru:использовал ru:в en:midjourney

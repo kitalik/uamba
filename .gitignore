@@ -1,0 +1,10 @@
+.build/
+dist/
+data/words/
+share/*.dmg
+share/*.pdf
+share/out/
+launch/
+icon/old-rumba/
+.DS_Store
+__pycache__/
