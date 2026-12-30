@@ -24,8 +24,10 @@ Fixes are off in terminals and code editors. You can turn them off in any other 
 ## Install
 
 1. Open the downloaded file and drag UAmba onto Applications.
-2. Open UAmba and confirm when macOS asks. The app is signed and notarized by Apple. Then, in System Settings → Privacy & Security → Accessibility, turn it on.
-3. Click EN, UA or RU in the menu bar and choose **Open at login**.
+2. Open UAmba and confirm when macOS asks. The app is signed and notarized by Apple.
+3. In the window that opens, click **Open settings** and turn UAmba on in the list. Then try it right there: type `ghbdsn`.
+
+Closed the window too soon? Open UAmba from Applications again. The switch is in System Settings → Privacy & Security → Accessibility.
 
 If you use another layout switcher, quit it first. Two of them would keep fixing each other's words.
 

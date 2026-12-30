@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var front: NSRunningApplication?
     private var timer: Timer?
     private var awake: NSObjectProtocol?
+    private lazy var welcome = makeWelcome()
+    private var welcomeUsed = false       // не создавать окно тем, кому оно не понадобилось
 
     /// Здесь латиница, похожая на кашу, — обычное дело.
     private let codeApps = ["com.apple.Terminal", "com.googlecode.iterm2", "com.apple.dt.Xcode", "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92",
@@ -46,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.addObserver(self, selector: #selector(refresh), name: x, object: nil)
         }
         #if DEBUG   // проверка меню без запроса доступа: печатает пункты и выходит
+        if let dir = ProcessInfo.processInfo.environment["UAMBA_SHOTS"] { shots(dir); return }
         refresh()
         print("язык системы:", UILang.system(), "| de:", UILang.system(["de-DE", "uk-UA"]), "| uk:", UILang.system(["uk-UA"]), "| ru:", UILang.system(["ru-UA", "en"]), "| пусто:", UILang.system([]))
         print("значок:", bar.button?.title ?? "-", "| тусклый:", bar.button?.appearsDisabled ?? false)
@@ -55,14 +58,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         exit(0)
         #else
-        AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
         // Без этого macOS усыпляет фоновую программу, и первые буквы после паузы могут запаздывать.
         awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "перехват клавиш")
         // macOS не сообщает о выданном или отозванном доступе, поэтому проверяем сами.
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         refresh()
+        // macOS вносит программу в список доступа сама, как только та спросит о нём, поэтому её отдельное окно не нужно.
+        if let s = step, s != .ready, !(isRival(s) && store.bool(forKey: "welcomed")) { showWelcome(s) }
         #endif
     }
+    /// Программу открыли ещё раз из «Программ»: показать, что она работает или чего ей не хватает.
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { refresh(); if let s = step { showWelcome(s) }; return false }
 
     private func rebuild() {
         engine?.stop(); engine = nil
@@ -120,7 +126,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if layouts.current() == nil { return t.otherLayout }
         return nil
     }
+    // MARK: окно первого запуска
+
+    private func isRival(_ s: Step) -> Bool { if case .rival = s { true } else { false } }
+    private var step: Step? {
+        let path = Bundle.main.bundlePath
+        if path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/") { return .move }
+        if layouts.items.count < 2 { return .layouts }
+        if engine == nil { return nil }
+        if !trusted { return .access }
+        if let r = rival { return .rival(r.localizedName ?? "?") }
+        return .ready
+    }
+    private func showWelcome(_ s: Step) { welcomeUsed = true; welcome.model.t = t; welcome.model.rivalIcon = rival?.icon; welcome.show(s) }
+    private func makeWelcome() -> WelcomeWindow {
+        let w = WelcomeWindow(t)
+        w.poll = { [weak self] in self?.refresh() }
+        w.onReady = { [weak self] in self?.startDemo() }
+        w.model.setLogin = { [weak self] _ in self?.toggleLogin() }
+        w.model.action = { [weak self] in
+            guard let self else { return }
+            switch self.welcome.model.step {
+            case .move: self.quit()
+            case .layouts: NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!); self.welcome.stepAside()
+            case .access: self.openAccess(); self.welcome.stepAside()
+            case .rival: self.quitRival()
+            case .ready: self.welcome.close()
+            }
+        }
+        return w
+    }
+    /// Проба прямо в окне: включаем английскую раскладку и ждём слово, которое в ней выглядит кашей.
+    private func startDemo() {
+        store.set(true, forKey: "welcomed")
+        welcome.model.login = SMAppService.mainApp.status == .enabled
+        let l: Lang = layouts.order.contains(.uk) && !(ui == .ru && layouts.order.contains(.ru)) ? .uk : .ru, want = l == .uk ? "привіт" : "привет"
+        guard let en = layouts.maps[.en], let m = layouts.maps[l] else { welcome.model.demo = nil; return }
+        welcome.model.demo = (en.text(want.compactMap { m.stroke($0) }), want)
+        engine?.prepare(.en, expecting: l)
+    }
+
     private func draw() {
+        if welcomeUsed, welcome.isVisible, let s = step { welcome.model.t = t; if isRival(s) { welcome.model.rivalIcon = rival?.icon }; welcome.update(s) }
         let badge = problem == nil ? (engine?.typist.current ?? .en).badge : (layouts.current()?.badge ?? "··")
         if bar.button?.title != badge {
             bar.button?.title = badge
@@ -170,9 +217,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleLogin() {
         do { if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() } }
         catch { let a = NSAlert(error: error); NSApp.activate(ignoringOtherApps: true); a.runModal() }
+        welcome.model.login = SMAppService.mainApp.status == .enabled
     }
     @objc private func quit() { NSApp.terminate(nil) }
 }
+
+#if DEBUG
+extension AppDelegate {
+    /// Снимает окно во всех состояниях и набирает в нём пробное слово. Система, раскладка и чужие окна не затрагиваются.
+    func shots(_ dir: String) {
+        let w = welcome, win = w.window
+        w.model.rivalIcon = NSWorkspace.shared.icon(for: .application)
+        win.appearance = NSAppearance(named: .aqua); win.alphaValue = 0; win.ignoresMouseEvents = true; win.orderFrontRegardless()
+        func wait(_ s: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: s)) }
+        func shot(_ name: String) {
+            wait(0.35)
+            let v = win.contentView!, b = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
+            v.cacheDisplay(in: v.bounds, to: b)
+            try? b.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+        }
+        // Окну без фокуса система не подставляет символ клавиши Backspace, поэтому даём его сами.
+        func send(_ c: CGEvent) {
+            guard let n = NSEvent(cgEvent: c) else { return }
+            guard n.keyCode == 51 else { win.sendEvent(n); return }
+            win.sendEvent(NSEvent.keyEvent(with: n.type, location: .zero, modifierFlags: [], timestamp: n.timestamp, windowNumber: win.windowNumber, context: nil,
+                                           characters: "\u{7f}", charactersIgnoringModifiers: "\u{7f}", isARepeat: false, keyCode: 51)!)
+        }
+        for l in UILang.allCases {
+            debugLang = l; w.model.t = t
+            for (n, s) in [("move", Step.move), ("layouts", .layouts), ("access", .access), ("rival", .rival("Caramba Switcher"))] { w.model.asked = false; w.model.step = s; shot("\(l)-\(n)") }
+            w.model.step = .access; w.model.asked = true; shot("\(l)-wait"); w.model.asked = false
+            guard let e = engine else { print("нет движка"); exit(1) }
+            e.selectLayout = { _ in }; e.paused = false; w.model.typed = ""; startDemo(); w.model.step = .ready
+            // Как в жизни: окно вышло вперёд, и система сообщает об этом уже после подготовки пробы.
+            appActivated(Notification(name: NSWorkspace.didActivateApplicationNotification, object: nil, userInfo: [NSWorkspace.applicationUserInfoKey: NSRunningApplication.current]))
+            shot("\(l)-ready")
+            let want = w.model.demo!.get, m = layouts.maps[l == .ru ? .ru : .uk]!
+            for c in want {
+                let k = m.stroke(c)!, ev = CGEvent(keyboardEventSource: nil, virtualKey: k.key, keyDown: true)!, u = Array(layouts.maps[e.typist.current]!.text(k).utf16)
+                ev.flags = []; ev.keyboardSetUnicodeString(stringLength: u.count, unicodeString: u)
+                if e.handle(.keyDown, ev, post: send) { send(ev) }
+                wait(0.12); print(w.model.typed, terminator: " ")
+            }
+            print("→", w.model.demo!.type, "=", w.model.typed, w.model.typed == want && w.model.solved ? "ВЕРНО" : "ОШИБКА"); shot("\(l)-solved")
+        }
+        win.appearance = NSAppearance(named: .darkAqua)
+        w.model.step = .access; shot("dark-access"); w.model.step = .ready; shot("dark-solved")
+        exit(0)
+    }
+}
+#endif
 
 let app = NSApplication.shared
 let delegate = AppDelegate()

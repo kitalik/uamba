@@ -36,6 +36,8 @@ public final class Typist {
         lastCyrillic = current.isCyrillic ? current : (order.first { $0.isCyrillic } ?? .ru)
         word = Word(lang: current)
     }
+    /// Начать с чистого листа в языке `l`, ожидая слово на `cyrillic`: для пробы в окне первого запуска.
+    func prepare(_ l: Lang, expecting cyrillic: Lang) { current = l; lastCyrillic = cyrillic; chosenByHand = false; reset(lineStart: true) }
     public var isTypingWord: Bool { !word.strokes.isEmpty }
 
     private func set(_ l: Lang) { current = l; if l.isCyrillic { lastCyrillic = l } }

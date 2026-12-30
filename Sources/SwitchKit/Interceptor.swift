@@ -59,6 +59,8 @@ public final class Interceptor {
     public func systemLayout(_ l: Lang) {
         if ProcessInfo.processInfo.systemUptime - switchedAt > 0.6 { typist.layoutChanged(to: l) }
     }
+    /// Включить раскладку `l` самим, как после исправления, чтобы запоздавшее сообщение системы не сбило пробу.
+    public func prepare(_ l: Lang, expecting cyrillic: Lang) { typist.prepare(l, expecting: cyrillic); switched() }
     /// macOS может отключить перехват, если компьютер был занят. Включаем обратно.
     public func keepAlive() {
         if let t = tap, !CGEvent.tapIsEnabled(tap: t) { typist.reset(); CGEvent.tapEnable(tap: t, enable: true) }

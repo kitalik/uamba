@@ -4,9 +4,10 @@
 #   DEBUG=1 ./make.sh    быстрая отладочная сборка: печатает меню и выходит
 set -euo pipefail
 cd "$(dirname "$0")"
-NAME="UAmba"; ID="io.github.kitalik.uamba"; VERSION="${VERSION:-1.3}"
+NAME="UAmba"; ID="io.github.kitalik.uamba"; VERSION="${VERSION:-1.4}"
 [ -f Resources/ru.bin ] || python3 tools/build_data.py
-if [ -n "${DEBUG:-}" ]; then ARGS=(-c debug); OUT="dist/debug"; else ARGS=(-c release --arch arm64 --arch x86_64); OUT="dist"; fi
+# У отладочной сборки свой идентификатор: иначе macOS перепишет на неё автозапуск и настройки рабочей программы.
+if [ -n "${DEBUG:-}" ]; then ARGS=(-c debug); OUT="dist/debug"; ID="$ID.debug"; else ARGS=(-c release --arch arm64 --arch x86_64); OUT="dist"; fi
 swift build "${ARGS[@]}" --product SwitchApp 2>&1 | grep -E "error|warning:|Build comp" || true
 BIN="$(swift build "${ARGS[@]}" --show-bin-path)/SwitchApp"
 APP="$OUT/$NAME.app"; rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
